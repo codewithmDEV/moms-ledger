@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ledger · Mom's Business</title>
+
+  <!-- Google Font + Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- PWA Support -->
+  <meta name="theme-color" content="#f8faff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Theme Toggle (standalone, runs before everything else) -->
+  <script>
+    (function() {
+      const saved = localStorage.getItem('ledger-theme') || 'light';
+      if (saved === 'dark') {
+        document.documentElement.classList.add('theme-ready-dark');
+      }
+
+      function applyTheme() {
+        const isDark = localStorage.getItem('ledger-theme') === 'dark';
+        document.body.classList.toggle('dark-mode', isDark);
+        updateLabels();
+      }
+
+      function updateLabels() {
+        const isDark = document.body.classList.contains('dark-mode');
+        document.querySelectorAll('.toggle-label').forEach(el => {
+          el.textContent = isDark ? '🌙' : '☀️';
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        applyTheme();
+        const toggle = document.getElementById('themeToggle');
+        if (toggle) {
+          toggle.addEventListener('click', () => {
+            const isDark = document.body.classList.toggle('dark-mode');
+            localStorage.setItem('ledger-theme', isDark ? 'dark' : 'light');
+            updateLabels();
+          });
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+
+  <div id="app">
+
+    <!-- ===== HEADER ===== -->
+    <header>
+      <div class="header-left">
+        <h1><span>📒</span> Mom's Ledger</h1>
+        <p>Track income, expenses, debts &amp; payments</p>
+      </div>
+      <div class="header-right">
+        <div class="toggle-container" id="themeToggle">
+          <span class="toggle-label">☀️</span>
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+          <span class="toggle-label">🌙</span>
+        </div>
+        <button id="backupBtn" class="btn">💾 Backup</button>
+        <button id="importBtn" class="btn">📥 Import</button>
+        <button id="exportBtn" class="btn">📤 Export CSV</button>
+        <button id="printBtn" class="btn">🖨️ Print</button>
+      </div>
+    </header>
+
+    <!-- ===== BALANCE ===== -->
+    <section class="balance-section">
+      <div class="bg-card balance-card">
+        <div>
+          <p class="balance-label">Current Balance</p>
+          <div id="balance" class="balance-amount">KES 0</div>
+        </div>
+        <div id="statsContainer" class="stats-grid">
+          <!-- Stats injected by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CUSTOMER BALANCES ===== -->
+    <section>
+      <div class="bg-card">
+        <div class="card-header">
+          <h2><i class="fas fa-users"></i> Customer Balances</h2>
+          <span class="card-subtitle">Tap a customer to see their transactions</span>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Debt Given</th>
+                <th>Paid Back</th>
+                <th>Status</th>
+                <th style="text-align:center;">History</th>
+              </tr>
+            </thead>
+            <tbody id="customerBalanceBody">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADD TRANSACTION FORM ===== -->
+    <section>
+      <div class="bg-card">
+        <div class="card-header">
+          <h2><i class="fas fa-plus-circle"></i> <span id="formTitle">Add Transaction</span></h2>
+        </div>
+        <form id="txnForm" autocomplete="off">
+          <input type="hidden" id="editId" name="editId" value="" />
+
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input type="date" id="date" name="date" required />
+          </div>
+
+          <div class="form-group">
+            <label for="type">Type</label>
+            <select id="type" name="type" required>
+              <option value="income">💰 Income</option>
+              <option value="expense">💸 Expense</option>
+              <option value="debt">📉 Debt</option>
+              <option value="payment">📤 Payment</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="customer">Customer / Vendor</label>
+            <input type="text" id="customer" name="customer" placeholder="e.g., Amina's Shop" required />
+          </div>
+
+          <div class="form-group">
+            <label for="amount">Amount (KES)</label>
+            <input type="number" id="amount" name="amount" placeholder="0" required min="1" step="1" />
+          </div>
+
+          <div class="form-group full-width">
+            <label for="description">Description</label>
+            <input type="text" id="description" name="description" placeholder="What was this for?" />
+          </div>
+
+          <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+              <option value="General">General</option>
+              <option value="Groceries">Groceries</option>
+              <option value="Transport">Transport</option>
+              <option value="Utilities">Utilities</option>
+              <option value="Business">Business</option>
+              <option value="Personal">Personal</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group form-actions">
+            <button type="submit" class="btn btn-brand" id="submitBtn">➕ Add Transaction</button>
+            <button type="button" class="btn btn-outline" id="cancelEditBtn" style="display:none;">✖ Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== FILTERS ===== -->
+    <section>
+      <div class="bg-card filter-card">
+        <div class="filter-grid">
+          <div class="filter-group">
+            <label for="filterFrom">From</label>
+            <input type="date" id="filterFrom" />
+          </div>
+          <div class="filter-group">
+            <label for="filterTo">To</label>
+            <input type="date" id="filterTo" />
+          </div>
+          <div class="filter-group">
+            <label for="filterType">Type</label>
+            <select id="filterType">
+              <option value="all">All Types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+              <option value="debt">Debt</option>
+              <option value="payment">Payment</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filterCategory">Category</label>
+            <select id="filterCategory">
+              <option value="all">All Categories</option>
+              <option value="Groceries">Groceries</option>
+              <option value="Transport">Transport</option>
+              <option value="Utilities">Utilities</option>
+              <option value="Business">Business</option>
+              <option value="Personal">Personal</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="searchInput">Search</label>
+            <input type="text" id="searchInput" placeholder="Customer or description..." />
+          </div>
+          <div class="filter-group filter-actions">
+            <button id="clearFiltersBtn" class="btn btn-outline">✖ Clear</button>
+          </div>
+        </div>
+        <div id="filterIndicator"></div>
+      </div>
+    </section>
+
+    <!-- ===== TRANSACTIONS TABLE ===== -->
+    <section>
+      <div class="bg-card table-card">
+        <div class="table-header">
+          <h2><i class="fas fa-list"></i> Transactions</h2>
+          <span id="txnCount" class="txn-count">0 entries</span>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Description</th>
+                <th style="text-align:right;">Amount</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th style="text-align:center;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="txnTableBody">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span>💾 Data saved locally</span>
+          <button id="clearAllBtn" class="btn btn-danger">🗑️ Clear All</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer>
+      Built with ❤️ for Mom · All data stored locally on your device
+    </footer>
+
+  </div>
+
+  <!-- ===== CUSTOMER HISTORY MODAL ===== -->
+  <div id="historyModalOverlay" class="modal-overlay" onclick="if(event.target===this) closeCustomerHistory();">
+    <div class="bg-card modal-content">
+      <div class="modal-header">
+        <h2 id="historyModalTitle">📜 Customer History</h2>
+        <button onclick="closeCustomerHistory()" class="btn btn-outline">✖ Close</button>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>What For</th>
+              <th style="text-align:right;">Amount</th>
+              <th style="text-align:right;">Balance After</th>
+            </tr>
+          </thead>
+          <tbody id="historyModalBody">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+      <div id="historyModalFinalBalance" class="modal-final-balance"></div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST ===== -->
+  <div id="toast"></div>
+
+  <!-- ===== SCRIPTS ===== -->
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
